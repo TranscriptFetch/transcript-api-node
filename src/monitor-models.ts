@@ -20,6 +20,10 @@ export interface Monitor extends MonitorSnapshot {
   lastEventId: string | null;
   intervalMinutes: MonitorInterval;
   transcripts: boolean;
+  /** True when this monitor's transcripts carry `markdown` (API beta). */
+  markdown: boolean;
+  /** The sizes in effect when this monitor's transcripts carry `chunks` (API beta); null when off. */
+  chunks: { maxTokens: number; overlapTokens: number } | null;
   webhookUrl: string | null;
   nextCheckAt: string | null;
   lastCheckedAt: string | null;
@@ -101,6 +105,8 @@ export function normalizeMonitor(env: Wire): Monitor {
     ...snapshot(d), kind: "monitor", options: obj(d.options) as Monitor["options"],
     status: d.status as Monitor["status"], hasNew: d.has_new === true, lastEventId: nullable(d.last_event_id),
     intervalMinutes: num(d.interval_minutes) as MonitorInterval, transcripts: d.transcripts === true,
+    markdown: d.markdown === true,
+    chunks: d.chunks && typeof d.chunks === "object" ? { maxTokens: num(obj(d.chunks).max_tokens), overlapTokens: num(obj(d.chunks).overlap_tokens) } : null,
     webhookUrl: nullable(d.webhook_url), nextCheckAt: nullable(d.next_check_at), lastCheckedAt: nullable(d.last_checked_at),
     lastError: error ? { ...error, at: nullable(obj(d.last_error).at) } : null,
     createdAt: String(d.created_at ?? ""), updatedAt: String(d.updated_at ?? ""),

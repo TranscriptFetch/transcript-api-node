@@ -1,6 +1,6 @@
 /** Channel/profile monitors, their checks, and paginated events. */
 import type { TranscriptFetch } from "../client";
-import type { ListPlatform } from "../models";
+import { chunksWire, type ChunkOptions, type ListPlatform } from "../models";
 import {
   normalizeMonitor, normalizeMonitorCheck, normalizeMonitorEvents, normalizeMonitorList,
   type Monitor, type MonitorCheck, type MonitorDeleted, type MonitorEvent,
@@ -15,6 +15,10 @@ export interface CreateMonitorOptions {
   webhookUrl?: string | null;
   intervalMinutes?: MonitorInterval;
   transcripts?: boolean;
+  /** With transcripts on, add `markdown` to each delivered transcript (API beta). */
+  markdown?: boolean;
+  /** With transcripts on, add `chunks` to each delivered transcript (API beta). */
+  chunks?: ChunkOptions;
   name?: string | null;
   idempotencyKey?: string;
 }
@@ -23,6 +27,10 @@ export interface UpdateMonitorOptions {
   webhookUrl?: string | null;
   intervalMinutes?: MonitorInterval;
   transcripts?: boolean;
+  /** false stops adding markdown; omitted leaves it unchanged. */
+  markdown?: boolean;
+  /** false stops adding chunks; omitted leaves them unchanged. */
+  chunks?: ChunkOptions;
   /** null clears the name. */
   name?: string | null;
   status?: "active" | "paused";
@@ -47,6 +55,8 @@ function settings(options: UpdateMonitorOptions): Record<string, unknown> {
   if (options.webhookUrl !== undefined) body.webhook_url = options.webhookUrl;
   if (options.intervalMinutes !== undefined) body.interval_minutes = options.intervalMinutes;
   if (options.transcripts !== undefined) body.transcripts = options.transcripts;
+  if (options.markdown !== undefined) body.markdown = options.markdown;
+  if (options.chunks !== undefined) body.chunks = chunksWire(options.chunks);
   if (options.name !== undefined) body.name = options.name;
   if (options.status !== undefined) body.status = options.status;
   return body;

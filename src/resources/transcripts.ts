@@ -14,8 +14,7 @@ import {
   type Transcript,
   type TranscriptJob,
   type Video,
-  type VideoList,
-} from "../models";
+  type VideoList, chunksWire, searchTranscriptsWire, type ChunkOptions, type SearchTranscriptOptions } from "../models";
 
 const VIDEO = "/api/v2/transcripts/video";
 const CHANNEL = "/api/v2/transcripts/channel";
@@ -27,6 +26,10 @@ const JOBS = "/api/v2/transcripts/jobs";
 export interface VideoOptions {
   mode?: "auto" | "captions" | "audio";
   timestamps?: boolean;
+  /** Add `markdown`: the transcript with a timestamped link at each paragraph (API beta, free). */
+  markdown?: boolean;
+  /** Add `chunks`: pieces for an embedding model, each linking to its moment (API beta, free). */
+  chunks?: ChunkOptions;
   callbackUrl?: string;
   idempotencyKey?: string;
 }
@@ -48,6 +51,8 @@ export interface SearchOptions extends ListOptions {
    * by `video()` and `batch()` as-is.
    */
   platform?: ListPlatform;
+  /** Add each result's transcript to its row, in one call (API beta). */
+  transcripts?: SearchTranscriptOptions;
 }
 
 function listBody(key: string, value: string, options: SearchOptions): Record<string, unknown> {
@@ -74,7 +79,14 @@ export class Transcripts {
    */
   async video(video: string, options: VideoOptions = {}): Promise<Transcript> {
     const env = await this.client.request("POST", VIDEO, {
-      body: { video, mode: options.mode, timestamps: options.timestamps, callback_url: options.callbackUrl },
+      body: {
+        video,
+        mode: options.mode,
+        timestamps: options.timestamps,
+        markdown: options.markdown,
+        chunks: chunksWire(options.chunks),
+        callback_url: options.callbackUrl,
+      },
       idempotent: true,
       idempotencyKey: options.idempotencyKey,
     });
@@ -106,8 +118,10 @@ export class Transcripts {
    * pass `platform` for TikTok or Instagram.
    */
   async search(query: string, options: SearchOptions = {}): Promise<VideoList> {
+    const body = listBody("query", query, options);
+    if (options.transcripts != null) body["transcripts"] = searchTranscriptsWire(options.transcripts);
     const env = await this.client.request("POST", SEARCH, {
-      body: listBody("query", query, options),
+      body,
       idempotent: true,
       idempotencyKey: options.idempotencyKey,
     });
@@ -130,10 +144,12 @@ export class Transcripts {
    */
   async batch(
     videoIds: string[],
-    options: { mode?: "auto" | "captions"; idempotencyKey?: string } = {},
+    options: { mode?: "auto" | "captions"; markdown?: boolean; chunks?: ChunkOptions; idempotencyKey?: string } = {},
   ): Promise<BatchResponse> {
     const body: Record<string, unknown> = { videoIds };
     if (options.mode != null) body["mode"] = options.mode;
+    if (options.markdown != null) body["markdown"] = options.markdown;
+    if (options.chunks != null) body["chunks"] = chunksWire(options.chunks);
     const env = await this.client.request("POST", BATCH, {
       body,
       idempotent: true,

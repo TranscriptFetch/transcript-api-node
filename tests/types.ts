@@ -4,6 +4,11 @@ export async function example(tf: TranscriptFetch): Promise<MonitorEvent[]> {
   const monitor: Monitor = await tf.monitors.create('@example', { tab: 'shorts', intervalMinutes: 60 });
   await tf.monitors.update(monitor.id, { webhookUrl: null, transcripts: false, status: 'paused' });
   await tf.transcripts.video('id', { timestamps: false, mode: 'captions', callbackUrl: 'https://example.com' });
+  const t = await tf.transcripts.video('id', { chunks: { maxTokens: 300 }, markdown: true });
+  t.chunks?.map(chunk => `${chunk.url} ${chunk.tokens}`);
+  // @ts-expect-error chunk sizes are camelCase in the SDK.
+  await tf.transcripts.video('id', { chunks: { max_tokens: 300 } });
+  await tf.monitors.update(monitor.id, { chunks: false, markdown: true });
   // @ts-expect-error Monitor creation only supports channels/profiles.
   await tf.monitors.create('id', { type: 'playlist' });
   // @ts-expect-error Target cannot be changed by PATCH.

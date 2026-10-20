@@ -41,6 +41,58 @@ export interface Segment {
  * transcript, whichever platform or path served it; null means the API could
  * not determine it, never that it was left out. (API contract of 2026-09-15.)
  */
+/**
+ * One piece of a transcript sized for an embedding model (request option
+ * `chunks`, API beta). Pieces break between caption lines, never mid-word,
+ * and repeat the end of the previous piece. `url` opens the video at `start`
+ * on YouTube (the item's own link on TikTok and Instagram), so an answer can
+ * cite the exact moment. `start`/`end` are null when the transcript has no
+ * timings. `tokens` is the size of `text` in OpenAI's o200k_base encoding.
+ */
+export interface Chunk {
+  index: number;
+  text: string;
+  start: number | null;
+  end: number | null;
+  url: string | null;
+  tokens: number;
+}
+
+/**
+ * The `chunks` request option: true (pieces of up to 500 tokens, 50 overlap),
+ * false, or the sizes (maxTokens 100 to 2000, overlapTokens 0 to 200).
+ */
+export type ChunkOptions = boolean | { maxTokens?: number; overlapTokens?: number };
+
+/**
+ * The `transcripts` search option (API beta): true, false, or the transcript
+ * options for every row. `mode` defaults to "captions" (no paid AI
+ * transcription unless "auto"); `limit` can be at most 10 with it.
+ */
+export type SearchTranscriptOptions =
+  | boolean
+  | { mode?: "captions" | "auto"; timestamps?: boolean; markdown?: boolean; chunks?: ChunkOptions };
+
+/** The wire form of {@link SearchTranscriptOptions}. */
+export function searchTranscriptsWire(value: SearchTranscriptOptions): unknown {
+  if (typeof value === "boolean") return value;
+  const out: Record<string, unknown> = {};
+  if (value.mode !== undefined) out["mode"] = value.mode;
+  if (value.timestamps !== undefined) out["timestamps"] = value.timestamps;
+  if (value.markdown !== undefined) out["markdown"] = value.markdown;
+  if (value.chunks !== undefined) out["chunks"] = chunksWire(value.chunks);
+  return out;
+}
+
+/** The wire form of {@link ChunkOptions}. */
+export function chunksWire(value: ChunkOptions | undefined): unknown {
+  if (value === undefined || typeof value === "boolean") return value;
+  const out: Record<string, number> = {};
+  if (value.maxTokens !== undefined) out["max_tokens"] = value.maxTokens;
+  if (value.overlapTokens !== undefined) out["overlap_tokens"] = value.overlapTokens;
+  return out;
+}
+
 export interface Transcript {
   /** transcript | transcript_job */
   kind: string;
@@ -70,6 +122,10 @@ export interface Transcript {
   source: "captions" | "audio" | null;
   text: string | null;
   segments: Segment[];
+  /** The transcript as Markdown with a timestamped link at each paragraph. Set only when requested (`markdown: true`, beta). */
+  markdown: string | null;
+  /** The transcript in pieces for an embedding model. Set only when requested (`chunks`, beta). */
+  chunks: Chunk[] | null;
   usage: Usage | null;
   // Envelope-level fields, lifted onto the model so an async job round-trips as
   // one object (the API returns them beside `data`, not inside it).
@@ -111,6 +167,13 @@ export interface Video {
    */
   publishedAt: string | null;
   stats: VideoStats | null;
+  /**
+   * Set when `transcripts.search()` passed `transcripts` (API beta): this
+   * video's transcript in the shape of a batch entry (`outcome` ok,
+   * processing or error, then text, segments, markdown or chunks as asked).
+   * Null otherwise.
+   */
+  transcript: BatchResult | null;
 }
 
 /** Where a listing's rows come from. */
@@ -169,6 +232,10 @@ export interface BatchResult {
   source: "captions" | "audio" | null;
   text: string | null;
   segments: Segment[] | null;
+  /** On outcome "ok" when the batch asked for `markdown` (beta). */
+  markdown: string | null;
+  /** On outcome "ok" when the batch asked for `chunks` (beta). */
+  chunks: Chunk[] | null;
   bytes: number;
 }
 
@@ -269,6 +336,21 @@ function normalizeSegment(raw: unknown): Segment {
   };
 }
 
+function normalizeChunks(raw: unknown): Chunk[] | null {
+  if (!Array.isArray(raw)) return null;
+  return raw.map((c) => {
+    const o = obj(c);
+    return {
+      index: num(pick(o, "index")),
+      text: str(pick(o, "text")),
+      start: numOrNull(pick(o, "start")),
+      end: numOrNull(pick(o, "end")),
+      url: strOrNull(pick(o, "url")),
+      tokens: num(pick(o, "tokens")),
+    };
+  });
+}
+
 function normalizeSegments(raw: unknown): Segment[] {
   return Array.isArray(raw) ? raw.map(normalizeSegment) : [];
 }
@@ -302,6 +384,7 @@ export function normalizeVideo(raw: unknown): Video {
     channel: strOrNull(pick(v, "channel")),
     publishedAt: strOrNull(pick(v, "publishedAt", "published_at")),
     stats: normalizeStats(v.stats),
+    transcript: v.transcript && typeof v.transcript === "object" ? normalizeBatchResult(v.transcript) : null,
   };
 }
 
@@ -328,6 +411,8 @@ export function normalizeTranscript(env: Wire): Transcript {
     source: normalizeSource(pick(d, "source")),
     text: strOrNull(pick(d, "text")),
     segments: normalizeSegments(d.segments),
+    markdown: strOrNull(pick(d, "markdown")),
+    chunks: normalizeChunks(d.chunks),
     usage: normalizeUsage(env),
     status: strOrNull(pick(env, "status")),
     jobId: strOrNull(pick(env, "jobId", "job_id")),
@@ -394,27 +479,32 @@ export function normalizeErrorBlock(raw: unknown): ApiErrorBlock | null {
 export function normalizeBatch(env: Wire): BatchResponse {
   const d = obj(env.data);
   const rawResults = Array.isArray(d.results) ? d.results : [];
-  const results: BatchResult[] = rawResults.map((raw) => {
-    const r = obj(raw);
-    const segments = r.segments;
-    const outcome = str(pick(r, "outcome"));
-    return {
-      videoId: str(pick(r, "videoId", "video_id")),
-      outcome: outcome === "ok" || outcome === "processing" ? outcome : "error",
-      error: normalizeErrorBlock(r.error),
-      jobId: strOrNull(pick(r, "jobId", "job_id")),
-      pollUrl: strOrNull(pick(r, "pollUrl", "poll_url")),
-      title: strOrNull(pick(r, "title")),
-      url: strOrNull(pick(r, "url")),
-      channel: strOrNull(pick(r, "channel")),
-      duration: numOrNull(pick(r, "duration")),
-      language: strOrNull(pick(r, "language")),
-      thumbnailUrl: strOrNull(pick(r, "thumbnailUrl", "thumbnail_url")),
-      source: normalizeSource(pick(r, "source")),
-      text: strOrNull(pick(r, "text")),
-      segments: Array.isArray(segments) ? normalizeSegments(segments) : null,
-      bytes: num(pick(r, "bytes")),
-    };
-  });
+  const results: BatchResult[] = rawResults.map(normalizeBatchResult);
   return { kind: "transcript_batch", results, usage: normalizeUsage(env) };
+}
+
+/** One batch entry, or a search row's `transcript` (the same shape without videoId). */
+export function normalizeBatchResult(raw: unknown): BatchResult {
+  const r = obj(raw);
+  const segments = r.segments;
+  const outcome = str(pick(r, "outcome"));
+  return {
+    videoId: str(pick(r, "videoId", "video_id")),
+    outcome: outcome === "ok" || outcome === "processing" ? outcome : "error",
+    error: normalizeErrorBlock(r.error),
+    jobId: strOrNull(pick(r, "jobId", "job_id")),
+    pollUrl: strOrNull(pick(r, "pollUrl", "poll_url")),
+    title: strOrNull(pick(r, "title")),
+    url: strOrNull(pick(r, "url")),
+    channel: strOrNull(pick(r, "channel")),
+    duration: numOrNull(pick(r, "duration")),
+    language: strOrNull(pick(r, "language")),
+    thumbnailUrl: strOrNull(pick(r, "thumbnailUrl", "thumbnail_url")),
+    source: normalizeSource(pick(r, "source")),
+    text: strOrNull(pick(r, "text")),
+    segments: Array.isArray(segments) ? normalizeSegments(segments) : null,
+    markdown: strOrNull(pick(r, "markdown")),
+    chunks: normalizeChunks(r.chunks),
+    bytes: num(pick(r, "bytes")),
+  };
 }

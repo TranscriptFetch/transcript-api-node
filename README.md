@@ -76,6 +76,35 @@ for (const v of page.videos) {
 Rows carry `videoId`, `url`, `title`, `channel`, `duration`, `publishedAt` and
 `stats` (`plays` where the source exposes it); the page carries `platform`.
 
+## Chunks for RAG and vector stores (2.5.0+, beta)
+
+Ask for the transcript already split into pieces for an embedding model. Each
+piece links to the moment it starts, so answers can cite the video. Free.
+
+```ts
+const t = await tf.transcripts.video("aircAruvnKk", { timestamps: false, chunks: true });
+for (const c of t.chunks ?? []) {
+  await store.add({ text: c.text, metadata: { url: c.url, title: t.title, channel: t.channel } });
+}
+```
+
+`chunks: true` uses pieces of up to 500 tokens with 50 tokens of overlap; pass
+`{ maxTokens: 300, overlapTokens: 30 }` to size them (100 to 2000, overlap 0 to
+200). `markdown: true` adds `t.markdown`, the transcript with a timestamped link
+at each paragraph. Both work on `batch()` (every `ok` entry) and on monitors
+(`tf.monitors.create(target, { transcripts: true, chunks: true })`).
+
+Search and read in one call: `transcripts: true` on a search adds each
+result's transcript to its row (captions only unless `mode: "auto"`, at most 10
+rows).
+
+```ts
+const page = await tf.transcripts.search("how neural networks learn", { limit: 5, transcripts: { chunks: true } });
+for (const v of page.videos) {
+  if (v.transcript?.outcome === "ok") console.log(v.title, v.transcript.chunks?.length, "chunks");
+}
+```
+
 ## Sources without captions
 
 When a source has no captions the API transcribes its audio, which takes longer

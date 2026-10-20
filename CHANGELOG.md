@@ -3,6 +3,24 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [2.5.0] - 2026-10-21
+
+### Added
+
+- `chunks` and `markdown` (API beta, free) on `transcripts.video()`,
+  `transcripts.batch()` and `monitors.create()` / `monitors.update()`.
+  `chunks: true` (or `{ maxTokens: 300, overlapTokens: 30 }`) returns
+  `Transcript.chunks`: pieces sized for an embedding model or vector store,
+  each a `Chunk` with `index`, `text`, `start`, `end`, `url` (opens the video
+  at that moment on YouTube) and `tokens`. `markdown: true` returns
+  `Transcript.markdown` with a timestamped link at each paragraph. Both read
+  `null` unless requested. `Monitor.markdown` and `Monitor.chunks` report what
+  a monitor delivers. New exported types: `Chunk`, `ChunkOptions`.
+- `transcripts.search(query, { transcripts: true })` (or `{ mode, timestamps,
+  markdown, chunks }`) returns each result's transcript on `Video.transcript`,
+  in one call (API beta). Captions only unless `mode: "auto"`; `limit` at most
+  10. New exported type: `SearchTranscriptOptions`.
+
 ## [2.4.1] - 2026-10-02
 
 ### Fixed

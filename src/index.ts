@@ -40,6 +40,9 @@ export {
 export type {
   Usage,
   Segment,
+  Chunk,
+  ChunkOptions,
+  SearchTranscriptOptions,
   Transcript,
   ApiErrorBlock,
   Video,
