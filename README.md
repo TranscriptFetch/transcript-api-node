@@ -4,7 +4,7 @@
 
 # TranscriptFetch Node.js SDK
 
-The official Node.js / TypeScript client for the [TranscriptFetch API](https://transcriptfetch.com). Fetch transcripts as clean, typed data, with built-in retries, idempotency, and a typed error hierarchy.
+The official Node.js / TypeScript client for the [TranscriptFetch API](https://transcriptfetch.com/?utm_source=github&utm_medium=sdk&utm_campaign=transcript-api-node). Fetch transcripts as clean, typed data, with built-in retries, idempotency, and a typed error hierarchy.
 
 - Transcripts from **YouTube, TikTok, Instagram, and direct media file URLs**
 - Channel, playlist and search listing across YouTube, TikTok and Instagram
@@ -129,7 +129,7 @@ one reads the target once to record what is already there (existing videos are
 skipped) and starts scheduled checks. Every check costs 1 credit whether or not
 it finds new videos, and so does that first read; caption transcripts cost 1
 credit more each when enabled. A check whose listing fails is free. See
-[monitor docs](https://transcriptfetch.com/docs/monitors) for plan limits, audio
+[monitor docs](https://transcriptfetch.com/docs/monitors?utm_source=github&utm_medium=sdk&utm_campaign=transcript-api-node) for plan limits, audio
 billing, retention and webhook verification.
 
 ```ts
@@ -236,7 +236,7 @@ const tf = new TranscriptFetch({
 
 ## Links
 
-- API docs: https://transcriptfetch.com/docs
+- API docs: https://transcriptfetch.com/docs?utm_source=github&utm_medium=sdk&utm_campaign=transcript-api-node
 - Python SDK: https://github.com/TranscriptFetch/transcript-api-python
 
 ## Versioning
