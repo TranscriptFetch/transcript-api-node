@@ -14,6 +14,8 @@ The official Node.js / TypeScript client for the [TranscriptFetch API](https://t
 - Auto-paginating async iterators
 - Zero runtime dependencies (uses the built-in `fetch`, Node 18+)
 
+What each platform returns, with examples and pricing: [YouTube transcript API](https://transcriptfetch.com/youtube-transcript-api?utm_source=github&utm_medium=sdk&utm_campaign=transcript-api-node), [TikTok transcript API](https://transcriptfetch.com/tiktok-transcript-api?utm_source=github&utm_medium=sdk&utm_campaign=transcript-api-node) and [Instagram transcript API](https://transcriptfetch.com/instagram-transcript-api?utm_source=github&utm_medium=sdk&utm_campaign=transcript-api-node).
+
 ## Install
 
 ```bash
