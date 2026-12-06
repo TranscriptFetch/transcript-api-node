@@ -144,7 +144,7 @@ const res = await tf.transcripts.batch(videoIds, { mode: "captions" });
 
 ```ts
 await tf.transcripts.video(video);                     // single transcript (text + segments)
-await tf.transcripts.batch(videoIds, { mode });        // up to 50 transcripts in one call
+await tf.transcripts.batch(videoIds, { mode });        // up to 50 per call, 500 on Mega and Scale
 await tf.transcripts.channel(channel, { limit, cursor });   // a channel's or creator's videos (metadata)
 await tf.transcripts.playlist(playlist, { limit, cursor }); // a playlist's videos
 await tf.transcripts.search(query, { platform, limit, cursor }); // keyword search, YouTube by default
