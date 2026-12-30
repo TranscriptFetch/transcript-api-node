@@ -8,6 +8,7 @@ The official Node.js / TypeScript client for the [TranscriptFetch API](https://t
 
 - Transcripts from **YouTube, TikTok, Instagram, and direct media file URLs**
 - Channel, playlist and search listing across YouTube, TikTok and Instagram
+- Channel jobs: a whole channel's transcripts as one background job (beta)
 - Typed responses (full TypeScript types, ESM + CommonJS)
 - Automatic retries on 429 and 5xx with backoff
 - Auto-generated idempotency keys on writes
@@ -75,6 +76,67 @@ for (const v of page.videos) {
 
 Rows carry `videoId`, `url`, `title`, `channel`, `duration`, `publishedAt` and
 `stats` (`plays` where the source exposes it); the page carries `platform`.
+
+## Channel jobs (2.6.0+, beta)
+
+Fetch the transcripts of a whole YouTube channel, or a TikTok or Instagram
+profile, as one background job.
+
+```ts
+const job = await tf.channelJobs.create("@3blue1brown", {
+  maxVideos: 500,
+  transcripts: { chunks: true },
+  // webhookUrl: "https://your-app.com/hooks/transcriptfetch", // save job.webhookSecret
+});
+
+const done = await tf.channelJobs.wait(job.id, { timeoutMs: 60 * 60_000 });
+if (done.status === "failed") console.error(done.error);
+
+for await (const r of tf.channelJobs.results(job.id)) {
+  if (r.outcome === "ok" && !r.expired) console.log(r.title, r.chunks?.length);
+}
+
+await tf.channelJobs.get(job.id, { limit: 50 }); // progress and one page of results
+await tf.channelJobs.list();                     // the 20 most recent jobs
+await tf.channelJobs.cancel(job.id);
+```
+
+A job costs what the same work costs by hand: 1 credit for each listing page
+with videos and 1 for each caption transcript. Starting, reading and cancelling
+are free, and so are failures. `mode` is `"captions"` unless you ask for
+`"auto"`, which adds AI transcription at its usual rate. Results stay readable
+for 7 days after the job ends (`resultsExpireAt`). `wait` returns when the job
+is `completed`, `failed` or `cancelled`, and throws `APITimeoutError` after
+`timeoutMs`; the job itself keeps running. See the
+[channel job docs](https://transcriptfetch.com/docs/channel-jobs?utm_source=github&utm_medium=sdk&utm_campaign=transcript-api-node)
+for plan limits and webhooks.
+
+## Languages, word times and search filters (2.6.0+)
+
+```ts
+// A caption language (YouTube and TikTok), or "original" for the spoken one.
+const en = await tf.transcripts.video(url, { language: "en" });
+await tf.transcripts.batch(videoIds, { language: "es" });
+
+// A start time for each word, where the video has them.
+const words = await tf.transcripts.video(url, { timestamps: "word" });
+if (words.wordTimestamps) console.log(words.segments[0]?.words);
+
+// YouTube search filters.
+await tf.transcripts.search("transformers", { uploadDate: "month", duration: "long", sort: "views", captions: true });
+await tf.transcripts.searchChannels("machine learning");  // channel rows
+await tf.transcripts.searchPlaylists("linear algebra");   // playlist rows
+
+// YouTube channel listings.
+await tf.transcripts.channel("@lexfridman", { tab: "shorts", sort: "popular" });
+await tf.transcripts.channel("@lexfridman", { query: "robotics" });      // search inside the channel
+await tf.transcripts.channel("@lexfridman", { sinceVideoId: newest });   // only newer uploads, 1 credit
+await tf.transcripts.channelPlaylists("@lexfridman", { tab: "podcasts" });
+```
+
+A video with no track in the language you ask for fails with code
+`language_unavailable`, free, and `err.details.available` lists the tracks it
+has.
 
 ## Chunks for RAG and vector stores (2.5.0+, beta)
 
@@ -144,10 +206,13 @@ const res = await tf.transcripts.batch(videoIds, { mode: "captions" });
 
 ```ts
 await tf.transcripts.video(video);                     // single transcript (text + segments)
-await tf.transcripts.batch(videoIds, { mode });        // up to 50 per call, 500 on Mega and Scale
+await tf.transcripts.batch(videoIds, { mode, language }); // up to 50 per call, 500 on Mega and Scale
 await tf.transcripts.channel(channel, { limit, cursor });   // a channel's or creator's videos (metadata)
+await tf.transcripts.channelPlaylists(channel, { tab });    // a YouTube channel's playlists or podcasts
 await tf.transcripts.playlist(playlist, { limit, cursor }); // a playlist's videos
 await tf.transcripts.search(query, { platform, limit, cursor }); // keyword search, YouTube by default
+await tf.transcripts.searchChannels(query);             // YouTube channels by keyword
+await tf.transcripts.searchPlaylists(query);            // YouTube playlists by keyword
 await tf.transcripts.job(jobId);                       // poll an async transcription job (free)
 await tf.me();                                         // validate the key, read the balance (free)
 await tf.health();                                     // unauthenticated liveness probe

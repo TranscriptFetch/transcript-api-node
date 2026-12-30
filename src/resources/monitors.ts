@@ -6,6 +6,7 @@ import {
   type Monitor, type MonitorCheck, type MonitorDeleted, type MonitorEvent,
   type MonitorEventList, type MonitorInterval, type MonitorList,
 } from "../monitor-models";
+import { query } from "./query";
 
 export interface CreateMonitorOptions {
   type?: "channel";
@@ -44,11 +45,6 @@ export interface MonitorEventsOptions {
 
 const BASE = "/api/v2/monitors";
 function path(id: string): string { return `${BASE}/${encodeURIComponent(id)}`; }
-function query(values: Record<string, string | number | undefined>): string {
-  const params = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) if (value !== undefined) params.set(key, String(value));
-  return params.size ? `?${params}` : "";
-}
 function settings(options: UpdateMonitorOptions): Record<string, unknown> {
   const body: Record<string, unknown> = {};
   // undefined means absent; null and false must survive PATCH.

@@ -3,6 +3,37 @@
 All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [2.6.0] - 2026-12-30
+
+### Added
+
+- Channel jobs (API beta): `tf.channelJobs.create()`, `get()`, `list()`,
+  `cancel()`, `wait()` and `results()`. New types: `ChannelJob`,
+  `ChannelJobList`, `ChannelJobResult`, `ChannelJobStatus` and their options.
+- `language` on `transcripts.video()`, `transcripts.batch()` and inside the
+  search `transcripts` option.
+- `timestamps: "word"` on `transcripts.video()`, with `Segment.words` and
+  `Transcript.wordTimestamps`.
+- Search filters `uploadDate`, `duration`, `sort` and `captions` on
+  `search()` and `iterSearch()`.
+- `tab`, `sort`, `query` and `sinceVideoId` on `transcripts.channel()` and
+  `iterChannel()`.
+- `transcripts.channelPlaylists()`, `searchChannels()` and `searchPlaylists()`,
+  returning `PlaylistList` and `ChannelList`.
+- `VideoList.channel` and `VideoList.notice`, and `progress` on a polled
+  transcription job.
+
+### Changed
+
+- `batch()` sends the list as `video_ids`, the API's main name for the field.
+
+### Fixed
+
+- A `job_limit_reached` answer raises `APIError`, not
+  `IdempotencyConflictError`.
+- Query parameters such as `since` and `cursor` are sent on Node 18 releases
+  older than 18.16, which dropped them.
+
 ## [2.5.0] - 2026-10-21
 
 ### Added

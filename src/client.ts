@@ -3,6 +3,7 @@
 import { resolveConfig, type ClientOptions, type ResolvedConfig } from "./config";
 import { APIConnectionError, APITimeoutError } from "./errors";
 import { normalizeMe, type Health, type Me } from "./models";
+import { ChannelJobs } from "./resources/channel-jobs";
 import { Monitors } from "./resources/monitors";
 import { Transcripts } from "./resources/transcripts";
 import { backoffMs, buildHeaders, isRetryable, newIdempotencyKey, parseEnvelope } from "./transport";
@@ -35,6 +36,8 @@ export class TranscriptFetch {
   /** The transcripts resource: video, batch, channel, playlist, search, job. */
   readonly transcripts: Transcripts;
   readonly monitors: Monitors;
+  /** A whole channel's transcripts as one background job (API beta). */
+  readonly channelJobs: ChannelJobs;
   private readonly config: ResolvedConfig;
 
   constructor(apiKey?: string, options?: ClientOptions);
@@ -47,6 +50,7 @@ export class TranscriptFetch {
     this.config = resolveConfig(opts);
     this.transcripts = new Transcripts(this);
     this.monitors = new Monitors(this);
+    this.channelJobs = new ChannelJobs(this);
   }
 
   /** Low-level request with the shared retry loop. Resources call this. */

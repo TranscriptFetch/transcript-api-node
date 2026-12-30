@@ -16,7 +16,13 @@
 
 export { TranscriptFetch, type RequestOptions } from "./client";
 export type { ClientOptions } from "./config";
-export type { ListOptions, SearchOptions, VideoOptions } from "./resources/transcripts";
+export type {
+  CreateChannelJobOptions,
+  ChannelJobPageOptions,
+  ChannelJobWaitOptions,
+} from "./resources/channel-jobs";
+export type { ChannelJob, ChannelJobList, ChannelJobResult, ChannelJobStatus } from "./channel-job-models";
+export type { ChannelOptions, ChannelPlaylistsOptions, TypedSearchOptions, ListOptions, SearchOptions, VideoOptions } from "./resources/transcripts";
 export { VERSION } from "./version";
 
 export {
@@ -40,6 +46,13 @@ export {
 export type {
   Usage,
   Segment,
+  Word,
+  Channel,
+  ChannelDetails,
+  ChannelList,
+  Playlist,
+  PlaylistList,
+  JobProgress,
   Chunk,
   ChunkOptions,
   SearchTranscriptOptions,

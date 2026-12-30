@@ -21,3 +21,14 @@ export async function example(tf: TranscriptFetch): Promise<MonitorEvent[]> {
   }
   return events;
 }
+
+export async function channelJobExample(tf: TranscriptFetch): Promise<string[]> {
+  const job = await tf.channelJobs.create('@example', { maxVideos: 100, transcripts: { chunks: true, language: 'en' } });
+  await tf.channelJobs.wait(job.id, { timeoutMs: 60_000 });
+  await tf.transcripts.video('id', { timestamps: 'word', language: 'original' });
+  // @ts-expect-error playlists and podcasts go through channelPlaylists().
+  await tf.transcripts.channel('@example', { tab: 'playlists' });
+  const ids: string[] = [];
+  for await (const result of tf.channelJobs.results(job.id)) ids.push(result.videoId);
+  return ids;
+}

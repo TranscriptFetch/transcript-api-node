@@ -34,7 +34,7 @@ test('without them nothing new is sent and both read null', async () => {
 test('batch sends chunks: true and each ok entry parses its chunks', async () => {
   const { client, requests } = setup({ kind: 'transcript_batch', results: [{ video_id: 'aircAruvnKk', outcome: 'ok', text: 't', segments: [], bytes: 1, chunks: [CHUNK] }] });
   const res = await client.transcripts.batch(['aircAruvnKk'], { mode: 'captions', chunks: true });
-  assert.deepEqual(requests[0].body, { videoIds: ['aircAruvnKk'], mode: 'captions', chunks: true });
+  assert.deepEqual(requests[0].body, { video_ids: ['aircAruvnKk'], mode: 'captions', chunks: true });
   assert.equal(res.results[0].chunks[0].start, 4.22);
   assert.equal(res.results[0].markdown, null);
 });

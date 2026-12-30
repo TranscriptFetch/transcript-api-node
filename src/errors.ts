@@ -132,6 +132,8 @@ const CODE_TO_EXC: Record<string, Ctor> = {
   insufficient_credits: InsufficientCreditsError,
   batch_too_large: BatchTooLargeError,
   idempotency_conflict: IdempotencyConflictError,
+  // A 409 too, but nothing to do with idempotency keys.
+  job_limit_reached: APIError,
   rate_limited: RateLimitError,
   upstream_unavailable: UpstreamUnavailableError,
   internal_error: InternalServerError,
