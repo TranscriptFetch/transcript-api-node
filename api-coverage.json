@@ -1,0 +1,102 @@
+{
+  "covers": {
+    "POST /api/v2/transcripts/video": [
+      "video",
+      "mode",
+      "language",
+      "timestamps",
+      "markdown",
+      "chunks",
+      "callback_url"
+    ],
+    "POST /api/v2/transcripts/channel": [
+      "channel",
+      "tab",
+      "sort",
+      "query",
+      "limit",
+      "cursor",
+      "since_video_id"
+    ],
+    "POST /api/v2/transcripts/playlist": [
+      "playlist",
+      "limit",
+      "cursor"
+    ],
+    "POST /api/v2/transcripts/search": [
+      "query",
+      "platform",
+      "type",
+      "upload_date",
+      "duration",
+      "sort",
+      "captions",
+      "transcripts",
+      "limit",
+      "cursor"
+    ],
+    "GET /api/v2/transcripts/jobs/{jobId}": [],
+    "POST /api/v2/transcripts/batch": [
+      "video_ids",
+      "mode",
+      "language",
+      "markdown",
+      "chunks"
+    ],
+    "POST /api/v2/monitors": [
+      "type",
+      "target",
+      "platform",
+      "tab",
+      "webhook_url",
+      "interval_minutes",
+      "transcripts",
+      "markdown",
+      "chunks",
+      "name"
+    ],
+    "GET /api/v2/monitors": [
+      "since"
+    ],
+    "GET /api/v2/monitors/{monitorId}": [
+      "since"
+    ],
+    "PATCH /api/v2/monitors/{monitorId}": [
+      "webhook_url",
+      "interval_minutes",
+      "transcripts",
+      "markdown",
+      "chunks",
+      "name",
+      "status"
+    ],
+    "DELETE /api/v2/monitors/{monitorId}": [],
+    "GET /api/v2/monitors/{monitorId}/events": [
+      "limit",
+      "cursor",
+      "since"
+    ],
+    "POST /api/v2/monitors/{monitorId}/check": [],
+    "GET /api/v2/me": [],
+    "POST /api/v2/jobs/channel": [
+      "channel",
+      "platform",
+      "tab",
+      "sort",
+      "since_video_id",
+      "max_videos",
+      "transcripts",
+      "webhook_url"
+    ],
+    "GET /api/v2/jobs/channel": [],
+    "GET /api/v2/jobs/channel/{channelJobId}": [
+      "cursor",
+      "limit"
+    ],
+    "DELETE /api/v2/jobs/channel/{channelJobId}": [],
+    "GET /api/v2/health": []
+  },
+  "leaves_out": {
+    "POST /api/v2/transcripts/video ai_fallback": "Deprecated alias of mode."
+  }
+}
